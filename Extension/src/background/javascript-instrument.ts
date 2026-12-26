@@ -97,17 +97,10 @@ export class JavascriptInstrument {
     return update;
   }
   private readonly dataReceiver: DataReceiver;
-  private onMessageListener?: (
-    message: JsInstrumentationMessage | JsInstrumentationStatus,
-    sender: MessageSender,
-  ) => void;
-  private configured: boolean = false;
   private legacy: boolean = true;
-  private pendingRecords: JavascriptOperation[] = [];
   private crawlID?: number;
   /** By tab, for its latest top-level document */
   private readonly failures = new Map<number, InstrumentFailure>();
-  private stealthRecordListener?: (record: StealthRecord) => void;
 
   constructor(dataReceiver: DataReceiver, legacy: boolean = true) {
     this.dataReceiver = dataReceiver;
@@ -117,8 +110,9 @@ export class JavascriptInstrument {
   /**
    * Start listening for messages from page/content/background scripts injected to instrument JavaScript APIs
    */
-  public listen() {
-    this.onMessageListener = (
+  public run(crawlID: number) {
+    this.crawlID = crawlID;
+    const onMessage = (
       message: JsInstrumentationMessage | JsInstrumentationStatus,
       sender: MessageSender,
     ) => {
@@ -134,7 +128,7 @@ export class JavascriptInstrument {
         );
       }
     };
-    browser.runtime.onMessage.addListener(this.onMessageListener);
+    browser.runtime.onMessage.addListener(onMessage);
   }
 
   private handleStatus(
@@ -170,13 +164,6 @@ export class JavascriptInstrument {
     );
   }
 
-  /**
-   * Either sends the log data to the dataReceiver or store it in memory
-   * as a pending record if the JS instrumentation is not yet configured
-   *
-   * @param message
-   * @param sender
-   */
   public handleJsInstrumentationMessage(
     message: JsInstrumentationMessage,
     sender: RecordSender,
@@ -188,34 +175,11 @@ export class JavascriptInstrument {
           message.data,
           sender,
         );
-        if (this.configured) {
-          update.browser_id = this.crawlID;
-          this.dataReceiver.saveRecord("javascript", update);
-        } else {
-          this.pendingRecords.push(update);
-        }
+        update.browser_id = this.crawlID;
+        this.dataReceiver.saveRecord("javascript", update);
         break;
       }
     }
-  }
-
-  /**
-   * Starts listening if haven't done so already, sets the crawl ID,
-   * marks the JS instrumentation as configured and sends any pending
-   * records that have been received up until this point.
-   *
-   * @param crawlID
-   */
-  public run(crawlID: number) {
-    if (!this.onMessageListener) {
-      this.listen();
-    }
-    this.crawlID = crawlID;
-    this.configured = true;
-    this.pendingRecords.map((update) => {
-      update.browser_id = this.crawlID;
-      this.dataReceiver.saveRecord("javascript", update);
-    });
   }
 
   /**
@@ -227,15 +191,13 @@ export class JavascriptInstrument {
     jsInstrumentationSettings?: JSInstrumentRequest[],
   ) {
     if (!this.legacy) {
-      this.stealthRecordListener = (record: StealthRecord) => {
+      const onRecord = (record: StealthRecord) => {
         this.handleJsInstrumentationMessage(
           { namespace: "javascript-instrumentation", ...record },
           record.sender,
         );
       };
-      browser.stealthInstrument.onRecord.addListener(
-        this.stealthRecordListener,
-      );
+      browser.stealthInstrument.onRecord.addListener(onRecord);
       // Rejects if the actor could not be set up, which fails the browser's
       // start like a rejected content-script registration.
       try {
@@ -272,17 +234,5 @@ export class JavascriptInstrument {
       runAt: "document_start",
       matchAboutBlank: true,
     });
-  }
-
-  public cleanup() {
-    this.pendingRecords = [];
-    if (this.onMessageListener) {
-      browser.runtime.onMessage.removeListener(this.onMessageListener);
-    }
-    if (this.stealthRecordListener) {
-      browser.stealthInstrument.onRecord.removeListener(
-        this.stealthRecordListener,
-      );
-    }
   }
 }
