@@ -140,6 +140,7 @@ export default tseslint.config(
         Cr: "readonly",
         ChromeUtils: "readonly",
         ChromeWorker: "readonly",
+        Components: "readonly",
         extensions: "readonly",
         ExtensionAPI: "readonly",
         ExtensionCommon: "readonly",

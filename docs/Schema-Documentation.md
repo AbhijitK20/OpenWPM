@@ -211,7 +211,7 @@ update the description of the field here.
 | ----------- | ------ | -------- | ----------- |
 | visit_id    | int64  | False    |             |
 | request_id  | int64  | False    |             |
-| crawl_id    | uint32 | False    |             |
+| browser_id  | uint32 | False    |             |
 | instance_id | uint32 | False    |             |
 | call_stack  | string |          |
 

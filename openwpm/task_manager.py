@@ -84,7 +84,9 @@ class TaskManager:
                 "BrowserParams.storage_value_inline_limit requires an "
                 "unstructured storage provider."
             )
-        check_extension()
+        check_extension(
+            any(params.callstack_instrument for params in browser_params_temp)
+        )
         manager_params = ManagerParamsInternal.from_dict(manager_params_temp.to_dict())
         browser_params = [
             BrowserParamsInternal.from_dict(bp.to_dict()) for bp in browser_params_temp

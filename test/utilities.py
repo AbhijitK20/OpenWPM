@@ -41,10 +41,11 @@ COOKIES = {
 }
 
 
-class MyTCPServer(socketserver.TCPServer):
+class MyTCPServer(socketserver.ThreadingTCPServer):
     """Subclass TCPServer to be able to reuse the same port (Errno 98)."""
 
     allow_reuse_address = True
+    daemon_threads = True
 
 
 class MyHandler(SimpleHTTPRequestHandler):
