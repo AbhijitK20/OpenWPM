@@ -123,6 +123,10 @@ left out of this section.
     }
     ```
 
+  - With a JavaScript instrument on, OpenWPM sets
+    `dom.ipc.processReuse.unusedGraceMs` to `1000` while it closes the windows at
+    the end of a visit, so that their `pagehide` handlers can finish. A value in
+    `prefs` applies all the time instead.
   - Any `about:config` preference can be specified. See the
     [Firefox source](https://searchfox.org/mozilla-release/source/modules/libpref/init/all.js)
     for a list of available preferences.
